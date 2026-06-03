@@ -1,0 +1,660 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
+body{background:#f0f2f5;min-height:100vh}
+
+/* PORTAL */
+.portal{padding:24px;max-width:700px;margin:0 auto}
+.portal-header{background:linear-gradient(135deg,#6610f2,#a855f7);border-radius:16px;padding:28px 32px;color:#fff;margin-bottom:24px}
+.portal-header h1{font-size:22px;font-weight:700;margin-bottom:4px}
+.portal-header p{font-size:14px;opacity:0.85}
+.portal-badge{display:inline-block;background:rgba(255,255,255,0.2);border-radius:20px;padding:3px 12px;font-size:12px;margin-top:10px}
+.game-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.game-tile{background:#fff;border-radius:14px;padding:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.07);border:2px solid transparent;transition:all 0.18s}
+.game-tile:hover{border-color:#a855f7;box-shadow:0 4px 16px rgba(168,85,247,0.15);transform:translateY(-2px)}
+.tile-icon{font-size:36px;margin-bottom:10px}
+.tile-name{font-size:14px;font-weight:700;color:#1a1a2e;margin-bottom:4px}
+.tile-meta{font-size:12px;color:#888}
+.tile-tag{display:inline-block;background:#f3e8ff;color:#7c3aed;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:600;margin-top:6px}
+
+/* GAME SHELL */
+.game-shell{display:none;min-height:100vh;background:#f0f2f5}
+.game-shell.active{display:block}
+.game-topbar{background:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,0.08);position:sticky;top:0;z-index:10}
+.back-btn{background:none;border:none;cursor:pointer;font-size:20px;color:#6610f2;padding:4px 8px;border-radius:8px}
+.back-btn:hover{background:#f3e8ff}
+.topbar-title{font-size:16px;font-weight:700;color:#1a1a2e;flex:1}
+.topbar-stats{display:flex;gap:16px}
+.stat-pill{background:#f3e8ff;border-radius:20px;padding:4px 14px;font-size:13px;font-weight:600;color:#7c3aed}
+.stat-pill.timer{background:#fef3c7;color:#92400e}
+.stat-pill.timer.urgent{background:#fee2e2;color:#b91c1c;animation:pulse 0.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.6}}
+.game-body{padding:24px;max-width:700px;margin:0 auto}
+
+/* INSTRUCTIONS OVERLAY */
+.instr-card{background:#fff;border-radius:16px;padding:28px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,0.07)}
+.instr-card h2{font-size:18px;font-weight:700;color:#1a1a2e;margin-bottom:12px}
+.instr-card p{font-size:14px;color:#555;line-height:1.7;margin-bottom:8px}
+.instr-card ul{padding-left:18px;font-size:14px;color:#555;line-height:1.9}
+.start-btn{width:100%;background:linear-gradient(135deg,#6610f2,#a855f7);color:#fff;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;margin-top:16px}
+.start-btn:hover{opacity:0.92}
+
+/* BUBBLE GAME */
+.bubble-area{display:flex;justify-content:center;gap:24px;padding:32px 0;flex-wrap:wrap}
+.bubble{width:120px;height:120px;border-radius:50%;border:3px solid #ddd;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:18px;font-weight:700;color:#1a1a2e;background:#fff;transition:all 0.15s;box-shadow:0 4px 12px rgba(0,0,0,0.08);position:relative;user-select:none}
+.bubble:hover{transform:scale(1.08);border-color:#a855f7;box-shadow:0 6px 20px rgba(168,85,247,0.3)}
+.bubble.selected{background:#f3e8ff;border-color:#7c3aed;color:#7c3aed}
+.bubble.correct{background:#d1fae5;border-color:#059669;color:#065f46}
+.bubble.wrong{background:#fee2e2;border-color:#dc2626;color:#991b1b;animation:shake 0.3s}
+.bubble .expr{font-size:16px;font-weight:700}
+.bubble .val{font-size:11px;color:#aaa;margin-top:2px}
+.bubble-order-badge{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;background:#7c3aed;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.bubble-hint{text-align:center;font-size:13px;color:#888;margin-bottom:16px}
+.bubble-progress{background:#fff;border-radius:12px;padding:16px 20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,0.07)}
+.progress-bar-wrap{background:#f0f0f0;border-radius:8px;height:8px;margin-top:8px;overflow:hidden}
+.progress-bar{background:linear-gradient(90deg,#6610f2,#a855f7);height:8px;border-radius:8px;transition:width 0.3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* DOOR KEY GAME */
+.dk-info{background:#fff;border-radius:14px;padding:16px 20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,0.07);font-size:14px;color:#555}
+.dk-info strong{color:#1a1a2e}
+.dk-grid-wrap{display:flex;justify-content:center;margin-bottom:16px}
+.dk-grid{display:grid;gap:4px;background:#e9ecef;padding:8px;border-radius:12px}
+.dk-cell{width:56px;height:56px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:26px;cursor:default;transition:background 0.12s;position:relative}
+.dk-cell.path{background:#fff;cursor:pointer}
+.dk-cell.path:hover{background:#f3e8ff}
+.dk-cell.wall{background:#343a40;cursor:not-allowed}
+.dk-cell.player{background:#e0f2fe;cursor:default}
+.dk-cell.key-tile{background:#fef9c3;cursor:pointer}
+.dk-cell.door-tile{background:#fce7f3;cursor:pointer}
+.dk-cell.exit-tile{background:#d1fae5;cursor:pointer}
+.dk-cell.blocked-flash{background:#fee2e2!important;animation:flash 0.4s}
+.dk-cell.discovered-wall{background:#4b5563!important}
+@keyframes flash{0%,100%{opacity:1}50%{opacity:0.3}}
+.dk-legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:12px;color:#666}
+.dk-legend-item{display:flex;align-items:center;gap:5px}
+.dk-legend-dot{width:16px;height:16px;border-radius:4px}
+.dk-status{background:#fff;border-radius:10px;padding:10px 16px;text-align:center;font-size:14px;font-weight:600;margin-bottom:12px;min-height:40px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.dk-has-key{background:#fef9c3;border-radius:10px;padding:6px 14px;font-size:13px;color:#854d0e;font-weight:600;display:inline-block;margin-bottom:12px}
+.dk-controls{display:flex;flex-direction:column;align-items:center;gap:6px}
+.dk-ctrl-row{display:flex;gap:6px}
+.dk-ctrl-btn{width:50px;height:50px;border-radius:10px;background:#fff;border:2px solid #e2e8f0;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.dk-ctrl-btn:hover{background:#f3e8ff;border-color:#a855f7}
+.dk-ctrl-btn:active{transform:scale(0.94)}
+
+/* MAZE */
+.maze-wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.maze-canvas-wrap{flex:1;min-width:220px;display:flex;flex-direction:column;align-items:center}
+canvas{border-radius:12px;border:3px solid #e2e8f0;background:#fff}
+.maze-side{width:160px;flex-shrink:0}
+.maze-side .info-card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,0.07);font-size:13px}
+.maze-side .info-card h4{font-size:13px;font-weight:700;color:#1a1a2e;margin-bottom:8px}
+.legend-row{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:12px;color:#555}
+.leg-box{width:14px;height:14px;border-radius:3px;flex-shrink:0}
+.maze-ctrl{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:14px}
+.maze-ctrl-row{display:flex;gap:6px}
+.m-btn{width:48px;height:48px;border-radius:10px;background:#fff;border:2px solid #e2e8f0;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.m-btn:hover{background:#f3e8ff;border-color:#a855f7}
+.m-btn:active{transform:scale(0.94)}
+
+/* WIN / RESULT */
+.result-card{background:#fff;border-radius:16px;padding:32px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.07);margin-top:16px}
+.result-icon{font-size:56px;margin-bottom:12px}
+.result-title{font-size:22px;font-weight:700;color:#1a1a2e;margin-bottom:6px}
+.result-sub{font-size:14px;color:#666;margin-bottom:20px}
+.result-score{font-size:36px;font-weight:800;color:#7c3aed;margin-bottom:4px}
+.retry-btn{background:linear-gradient(135deg,#6610f2,#a855f7);color:#fff;border:none;border-radius:12px;padding:12px 32px;font-size:15px;font-weight:700;cursor:pointer;margin:6px}
+.retry-btn:hover{opacity:0.9}
+.retry-btn.outline{background:#fff;color:#7c3aed;border:2px solid #a855f7}
+
+@media(max-width:500px){.game-grid{grid-template-columns:1fr}.bubble{width:90px;height:90px}.dk-cell{width:44px;height:44px;font-size:20px}}
+</style>
+</head>
+<body>
+
+<!-- PORTAL -->
+<div id="portal" class="portal">
+  <div class="portal-header">
+    <div style="font-size:13px;opacity:0.7;font-weight:600;letter-spacing:1px">ACCENTURE</div>
+    <h1>Cognitive Assessment — Game Based</h1>
+    <p>Practice all 3 games that appear in the actual Accenture hiring assessment</p>
+    <div class="portal-badge">Round 1 · Cognitive · Gamified</div>
+  </div>
+  <div class="game-grid">
+    <div class="game-tile" onclick="launchGame('bubbles')">
+      <div class="tile-icon">🔵</div>
+      <div class="tile-name">Select Bubbles</div>
+      <div class="tile-meta">Math expressions · Ascending order</div>
+      <div class="tile-tag">25 ques · 15 sec each</div>
+    </div>
+    <div class="game-tile" onclick="launchGame('doorkey')">
+      <div class="tile-icon">🗝️</div>
+      <div class="tile-name">Door & Key</div>
+      <div class="tile-meta">Hidden walls · Logical path</div>
+      <div class="tile-tag">3 ques · 4 min each</div>
+    </div>
+    <div class="game-tile" onclick="launchGame('maze')">
+      <div class="tile-icon">🐀</div>
+      <div class="tile-name">Maze & Rat</div>
+      <div class="tile-meta">Guide rat to cheese</div>
+      <div class="tile-tag">3 ques · 5 min each</div>
+    </div>
+  </div>
+</div>
+
+<!-- BUBBLES GAME -->
+<div id="shell-bubbles" class="game-shell">
+  <div class="game-topbar">
+    <button class="back-btn" onclick="exitGame()">←</button>
+    <div class="topbar-title">Select Bubbles</div>
+    <div class="topbar-stats">
+      <div class="stat-pill" id="b-score">Score: 0</div>
+      <div class="stat-pill" id="b-qnum">Q 1/25</div>
+      <div class="stat-pill timer" id="b-timer">15s</div>
+    </div>
+  </div>
+  <div class="game-body">
+    <div class="bubble-progress">
+      <div style="font-size:13px;color:#666">Progress</div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="b-pbar" style="width:4%"></div></div>
+    </div>
+    <div id="b-instr" class="instr-card">
+      <h2>How to play</h2>
+      <p>Three bubbles appear, each with a math expression. Solve each one, then <strong>click the bubbles in ascending order</strong> (smallest value first).</p>
+      <ul>
+        <li>Click the bubble with the smallest result first</li>
+        <li>Then medium, then largest</li>
+        <li>15 seconds per question</li>
+        <li>Wrong order = no point for that question</li>
+      </ul>
+      <button class="start-btn" onclick="startBubbles()">Start Game →</button>
+    </div>
+    <div id="b-game" style="display:none">
+      <div class="bubble-hint" id="b-hint">Solve each expression. Click in ascending order (smallest → largest)</div>
+      <div class="bubble-area" id="b-bubbles"></div>
+    </div>
+    <div id="b-result" style="display:none" class="result-card">
+      <div class="result-icon">🎯</div>
+      <div class="result-title">Game Over!</div>
+      <div class="result-score" id="b-final-score"></div>
+      <div class="result-sub" id="b-final-sub"></div>
+      <button class="retry-btn" onclick="startBubbles()">Play Again</button>
+      <button class="retry-btn outline" onclick="exitGame()">Back to Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- DOOR KEY GAME -->
+<div id="shell-doorkey" class="game-shell">
+  <div class="game-topbar">
+    <button class="back-btn" onclick="exitGame()">←</button>
+    <div class="topbar-title">Door & Key</div>
+    <div class="topbar-stats">
+      <div class="stat-pill" id="dk-round">Round 1/3</div>
+      <div class="stat-pill timer" id="dk-timer">4:00</div>
+    </div>
+  </div>
+  <div class="game-body">
+    <div id="dk-instr" class="instr-card">
+      <h2>How to play</h2>
+      <p>A character must collect the <strong>key 🗝</strong> first, then reach the <strong>door 🚪</strong> to complete the round.</p>
+      <ul>
+        <li>Some paths are blocked by <strong>hidden walls</strong> — you won't see them until you try</li>
+        <li>Walking into a hidden wall reveals it and stops you</li>
+        <li>Use arrow buttons or keyboard arrow keys to move</li>
+        <li>You must collect the key before the door will open</li>
+        <li>If time runs out, the round ends</li>
+      </ul>
+      <button class="start-btn" onclick="startDK()">Start Game →</button>
+    </div>
+    <div id="dk-game" style="display:none">
+      <div id="dk-has-key-display"></div>
+      <div class="dk-info" id="dk-info">Move the character to collect the key, then reach the door.</div>
+      <div class="dk-legend">
+        <div class="dk-legend-item"><div class="dk-legend-dot" style="background:#4a90e2"></div>You 🧑</div>
+        <div class="dk-legend-item"><div class="dk-legend-dot" style="background:#fef9c3;border:1px solid #ccc"></div>Key 🗝</div>
+        <div class="dk-legend-item"><div class="dk-legend-dot" style="background:#fce7f3;border:1px solid #ccc"></div>Door 🚪</div>
+        <div class="dk-legend-item"><div class="dk-legend-dot" style="background:#343a40"></div>Wall (hidden)</div>
+      </div>
+      <div class="dk-status" id="dk-status">Find the key first!</div>
+      <div class="dk-grid-wrap"><div id="dk-grid" class="dk-grid"></div></div>
+      <div class="dk-controls">
+        <div class="dk-ctrl-row"><button class="dk-ctrl-btn" onclick="dkMove(0,-1)">↑</button></div>
+        <div class="dk-ctrl-row">
+          <button class="dk-ctrl-btn" onclick="dkMove(-1,0)">←</button>
+          <button class="dk-ctrl-btn" onclick="dkMove(0,1)">↓</button>
+          <button class="dk-ctrl-btn" onclick="dkMove(1,0)">→</button>
+        </div>
+      </div>
+    </div>
+    <div id="dk-result" style="display:none" class="result-card">
+      <div class="result-icon" id="dk-res-icon">🏆</div>
+      <div class="result-title" id="dk-res-title">All Rounds Complete!</div>
+      <div class="result-sub" id="dk-res-sub"></div>
+      <button class="retry-btn" onclick="startDK()">Play Again</button>
+      <button class="retry-btn outline" onclick="exitGame()">Back to Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAZE GAME -->
+<div id="shell-maze" class="game-shell">
+  <div class="game-topbar">
+    <button class="back-btn" onclick="exitGame()">←</button>
+    <div class="topbar-title">Maze & Rat</div>
+    <div class="topbar-stats">
+      <div class="stat-pill" id="mz-round">Round 1/3</div>
+      <div class="stat-pill" id="mz-moves">Moves: 0</div>
+      <div class="stat-pill timer" id="mz-timer">5:00</div>
+    </div>
+  </div>
+  <div class="game-body">
+    <div id="mz-instr" class="instr-card">
+      <h2>How to play</h2>
+      <p>Guide the <strong>rat 🐀</strong> through the maze to reach the <strong>cheese 🧀</strong>. Navigate through open paths and avoid walls.</p>
+      <ul>
+        <li>Use arrow buttons or keyboard arrows to move</li>
+        <li>Walls are clearly visible — find the open route</li>
+        <li>Complete within 5 minutes</li>
+        <li>3 rounds total, each with a new maze</li>
+      </ul>
+      <button class="start-btn" onclick="startMaze()">Start Game →</button>
+    </div>
+    <div id="mz-game" style="display:none">
+      <div class="maze-wrap">
+        <div class="maze-canvas-wrap">
+          <canvas id="maze-canvas" width="280" height="280"></canvas>
+          <div class="maze-ctrl">
+            <div class="maze-ctrl-row"><button class="m-btn" onclick="mazeMove(0,-1)">↑</button></div>
+            <div class="maze-ctrl-row">
+              <button class="m-btn" onclick="mazeMove(-1,0)">←</button>
+              <button class="m-btn" onclick="mazeMove(0,1)">↓</button>
+              <button class="m-btn" onclick="mazeMove(1,0)">→</button>
+            </div>
+          </div>
+        </div>
+        <div class="maze-side">
+          <div class="info-card">
+            <h4>Legend</h4>
+            <div class="legend-row"><div class="leg-box" style="background:#3b82f6"></div>Rat (you)</div>
+            <div class="legend-row"><div class="leg-box" style="background:#f59e0b"></div>Cheese (goal)</div>
+            <div class="legend-row"><div class="leg-box" style="background:#374151"></div>Wall</div>
+            <div class="legend-row"><div class="leg-box" style="background:#f9fafb;border:1px solid #ddd"></div>Open path</div>
+          </div>
+          <div class="info-card">
+            <h4>Tips</h4>
+            <p style="font-size:12px;color:#666;line-height:1.6">Start from top-left. Try each direction. If blocked, backtrack and try another route.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="mz-result" style="display:none" class="result-card">
+      <div class="result-icon" id="mz-res-icon">🏆</div>
+      <div class="result-title" id="mz-res-title">All Rounds Complete!</div>
+      <div class="result-sub" id="mz-res-sub"></div>
+      <button class="retry-btn" onclick="startMaze()">Play Again</button>
+      <button class="retry-btn outline" onclick="exitGame()">Back to Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── NAVIGATION ── */
+let activeTimerID = null;
+function launchGame(g){
+  document.getElementById('portal').style.display='none';
+  document.getElementById('shell-'+g).classList.add('active');
+}
+function exitGame(){
+  clearInterval(activeTimerID);
+  document.querySelectorAll('.game-shell').forEach(s=>s.classList.remove('active'));
+  document.getElementById('portal').style.display='block';
+}
+
+/* ══════════════════════════════════
+   BUBBLE GAME
+══════════════════════════════════ */
+let bScore=0,bQ=0,bTotal=25,bTimerVal=15,bSelected=[],bAnswers=[],bCorrect=0;
+const ops=[
+  (a,b)=>({expr:`${a} + ${b}`,val:a+b}),
+  (a,b)=>({expr:`${a} - ${b}`,val:a-b}),
+  (a,b)=>({expr:`${a} × ${b}`,val:a*b}),
+  (a,b,c)=>({expr:`${a} + ${b} × ${c}`,val:a+b*c}),
+  (a,b,c)=>({expr:`${a} × ${b} - ${c}`,val:a*b-c}),
+];
+function genBubble(){
+  const r=()=>Math.floor(Math.random()*12)+1;
+  const opIdx=Math.floor(Math.random()*ops.length);
+  const op=ops[opIdx];
+  if(op.length===3) return op(r(),r(),r());
+  return op(r(),r());
+}
+function startBubbles(){
+  bScore=0;bQ=0;bCorrect=0;
+  document.getElementById('b-instr').style.display='none';
+  document.getElementById('b-result').style.display='none';
+  document.getElementById('b-game').style.display='block';
+  nextBubbleQ();
+}
+function nextBubbleQ(){
+  if(bQ>=bTotal){endBubbles();return;}
+  bQ++;bSelected=[];
+  document.getElementById('b-qnum').textContent=`Q ${bQ}/${bTotal}`;
+  document.getElementById('b-pbar').style.width=((bQ/bTotal)*100)+'%';
+  const bubbles=[genBubble(),genBubble(),genBubble()];
+  bAnswers=bubbles.map((b,i)=>({...b,idx:i})).sort((a,b)=>a.val-b.val);
+  const container=document.getElementById('b-bubbles');
+  container.innerHTML='';
+  const colors=['#e0e7ff','#fce7f3','#d1fae5'];
+  const borders=['#818cf8','#f472b6','#34d399'];
+  bubbles.forEach((b,i)=>{
+    const el=document.createElement('div');
+    el.className='bubble';
+    el.style.background=colors[i];
+    el.style.borderColor=borders[i];
+    el.innerHTML=`<div class="expr">${b.expr}</div>`;
+    el.dataset.idx=i;
+    el.dataset.val=b.val;
+    el.onclick=()=>selectBubble(i,el,bubbles);
+    container.appendChild(el);
+  });
+  clearInterval(activeTimerID);
+  bTimerVal=15;
+  updateBTimer();
+  activeTimerID=setInterval(()=>{
+    bTimerVal--;
+    updateBTimer();
+    if(bTimerVal<=0){clearInterval(activeTimerID);autoNextBubble();}
+  },1000);
+}
+function updateBTimer(){
+  const el=document.getElementById('b-timer');
+  el.textContent=bTimerVal+'s';
+  el.className='stat-pill timer'+(bTimerVal<=5?' urgent':'');
+}
+function selectBubble(idx,el,bubbles){
+  if(el.classList.contains('selected')) return;
+  bSelected.push(idx);
+  el.classList.add('selected');
+  const badge=document.createElement('div');
+  badge.className='bubble-order-badge';
+  badge.textContent=bSelected.length;
+  el.appendChild(badge);
+  if(bSelected.length===3){
+    clearInterval(activeTimerID);
+    const correct=bAnswers.map(a=>a.idx);
+    const isRight=bSelected[0]===correct[0]&&bSelected[1]===correct[1]&&bSelected[2]===correct[2];
+    const cells=document.querySelectorAll('#b-bubbles .bubble');
+    if(isRight){
+      cells.forEach(c=>c.classList.add('correct'));
+      bScore+=10;bCorrect++;
+      document.getElementById('b-score').textContent='Score: '+bScore;
+    } else {
+      bSelected.forEach((si,pos)=>{
+        if(si!==correct[pos]) cells[si].classList.add('wrong');
+        else cells[si].classList.add('correct');
+      });
+      cells.forEach((c,i)=>{c.querySelector('.val')&&c.querySelector('.val').remove();const v=document.createElement('div');v.className='val';v.textContent='= '+bubbles[i].val;c.appendChild(v);});
+    }
+    setTimeout(nextBubbleQ,1200);
+  }
+}
+function autoNextBubble(){
+  document.querySelectorAll('#b-bubbles .bubble').forEach(c=>c.classList.add('wrong'));
+  setTimeout(nextBubbleQ,800);
+}
+function endBubbles(){
+  document.getElementById('b-game').style.display='none';
+  document.getElementById('b-result').style.display='block';
+  document.getElementById('b-final-score').textContent=bScore+'/250';
+  const pct=Math.round((bCorrect/bTotal)*100);
+  document.getElementById('b-final-sub').textContent=`${bCorrect} out of ${bTotal} correct (${pct}%) — ${pct>=70?'Good job!':pct>=50?'Keep practising!':'More practice needed'}`;
+}
+
+/* ══════════════════════════════════
+   DOOR & KEY GAME
+══════════════════════════════════ */
+let dkRound=0,dkPlayer={x:0,y:0},dkHasKey=false,dkGrid=[],dkHiddenWalls=[],dkKey={x:0,y:0},dkDoor={x:0,y:0},dkSize=7,dkTimerVal=240,dkScore=0,dkDiscovered=new Set();
+
+const dkLevels=[
+  {size:6,hiddenWalls:4},{size:7,hiddenWalls:6},{size:8,hiddenWalls:8}
+];
+
+function startDK(){
+  dkRound=0;dkScore=0;
+  document.getElementById('dk-instr').style.display='none';
+  document.getElementById('dk-result').style.display='none';
+  document.getElementById('dk-game').style.display='block';
+  loadDKRound();
+}
+function loadDKRound(){
+  dkDiscovered=new Set();
+  const cfg=dkLevels[Math.min(dkRound,dkLevels.length-1)];
+  dkSize=cfg.size;
+  dkHiddenWalls=[];dkHasKey=false;
+  document.getElementById('dk-round').textContent=`Round ${dkRound+1}/3`;
+  document.getElementById('dk-has-key-display').innerHTML='';
+  document.getElementById('dk-status').style.background='#f8f9fa';
+  document.getElementById('dk-status').style.color='#555';
+  document.getElementById('dk-info').textContent='Move the character to collect the key, then reach the door.';
+  // build empty grid
+  dkGrid=Array.from({length:dkSize},()=>Array(dkSize).fill('path'));
+  // place player top-left
+  dkPlayer={x:1,y:1};
+  // place key and door (not overlapping)
+  const used=new Set(['1,1']);
+  function randCell(){let x,y,k;do{x=Math.floor(Math.random()*(dkSize-2))+1;y=Math.floor(Math.random()*(dkSize-2))+1;k=x+','+y;}while(used.has(k));used.add(k);return{x,y};}
+  dkKey=randCell();dkDoor=randCell();
+  // border walls
+  for(let i=0;i<dkSize;i++){dkGrid[0][i]='wall';dkGrid[dkSize-1][i]='wall';dkGrid[i][0]='wall';dkGrid[i][dkSize-1]='wall';}
+  // hidden walls
+  let attempts=0;
+  while(dkHiddenWalls.length<cfg.hiddenWalls&&attempts<200){
+    attempts++;
+    const c=randCell();
+    if(c.x===dkPlayer.x&&c.y===dkPlayer.y) continue;
+    dkHiddenWalls.push(c);
+    used.add(c.x+','+c.y);
+  }
+  dkGrid[dkKey.y][dkKey.x]='key';
+  dkGrid[dkDoor.y][dkDoor.x]='door';
+  dkTimerVal=240;
+  clearInterval(activeTimerID);
+  updateDKTimer();
+  activeTimerID=setInterval(()=>{
+    dkTimerVal--;updateDKTimer();
+    if(dkTimerVal<=0){clearInterval(activeTimerID);dkTimeUp();}
+  },1000);
+  renderDK();
+}
+function updateDKTimer(){
+  const m=Math.floor(dkTimerVal/60).toString().padStart(2,'0');
+  const s=(dkTimerVal%60).toString().padStart(2,'0');
+  const el=document.getElementById('dk-timer');
+  el.textContent=m+':'+s;
+  el.className='stat-pill timer'+(dkTimerVal<=30?' urgent':'');
+}
+function isHiddenWall(x,y){return dkHiddenWalls.some(w=>w.x===x&&w.y===y);}
+function dkMove(dx,dy){
+  if(document.getElementById('dk-result').style.display!=='none') return;
+  const nx=dkPlayer.x+dx,ny=dkPlayer.y+dy;
+  if(nx<0||nx>=dkSize||ny<0||ny>=dkSize) return;
+  const cellType=dkGrid[ny][nx];
+  if(cellType==='wall'){flashCell(nx,ny);return;}
+  if(isHiddenWall(nx,ny)&&!dkDiscovered.has(nx+','+ny)){
+    dkDiscovered.add(nx+','+ny);
+    flashCell(nx,ny);
+    setDKStatus('⛔ Hidden wall! Try another path.','#fee2e2','#991b1b');
+    renderDK();return;
+  }
+  if(isHiddenWall(nx,ny)&&dkDiscovered.has(nx+','+ny)) return;
+  dkPlayer={x:nx,y:ny};
+  if(cellType==='key'){dkHasKey=true;dkGrid[ny][nx]='path';document.getElementById('dk-has-key-display').innerHTML='<div class="dk-has-key">🗝 Key collected! Now reach the door 🚪</div>';setDKStatus('Key collected! Go to the door!','#d1fae5','#065f46');}
+  if(cellType==='door'){
+    if(!dkHasKey){setDKStatus('⚠️ You need the key first!','#fef9c3','#854d0e');dkPlayer={x:dkPlayer.x-dx,y:dkPlayer.y-dy};renderDK();return;}
+    clearInterval(activeTimerID);dkScore++;
+    setDKStatus('✅ Round complete! Door unlocked!','#d1fae5','#065f46');
+    renderDK();
+    setTimeout(()=>{
+      dkRound++;
+      if(dkRound>=3){endDK();}else{loadDKRound();}
+    },1200);
+    return;
+  }
+  renderDK();
+}
+function setDKStatus(msg,bg,color){const el=document.getElementById('dk-status');el.textContent=msg;el.style.background=bg;el.style.color=color;}
+function flashCell(x,y){
+  const cells=document.querySelectorAll('#dk-grid .dk-cell');
+  const idx=y*dkSize+x;
+  if(cells[idx]){cells[idx].classList.add('blocked-flash');setTimeout(()=>cells[idx].classList.remove('blocked-flash'),400);}
+}
+function renderDK(){
+  const grid=document.getElementById('dk-grid');
+  grid.style.gridTemplateColumns=`repeat(${dkSize},56px)`;
+  let html='';
+  for(let y=0;y<dkSize;y++){
+    for(let x=0;x<dkSize;x++){
+      const isPlayer=dkPlayer.x===x&&dkPlayer.y===y;
+      const isKey=dkKey.x===x&&dkKey.y===y&&dkGrid[y][x]==='key';
+      const isDoor=dkDoor.x===x&&dkDoor.y===y;
+      const isWall=dkGrid[y][x]==='wall';
+      const isDiscoveredWall=dkDiscovered.has(x+','+y);
+      let cls='dk-cell',emoji='';
+      if(isWall||isDiscoveredWall){cls+=' wall';emoji=isDiscoveredWall?'🧱':'';}
+      else if(isPlayer){cls+=' player';emoji='🧑';}
+      else if(isKey){cls+=' key-tile';emoji='🗝️';}
+      else if(isDoor){cls+=' door-tile';emoji=dkHasKey?'🚪':'🔒';}
+      else{cls+=' path';}
+      html+=`<div class="${cls}">${emoji}</div>`;
+    }
+  }
+  grid.innerHTML=html;
+}
+function dkTimeUp(){setDKStatus('⏰ Time up!','#fee2e2','#b91c1c');setTimeout(()=>{dkRound++;if(dkRound>=3)endDK();else loadDKRound();},1500);}
+function endDK(){
+  document.getElementById('dk-game').style.display='none';
+  document.getElementById('dk-result').style.display='block';
+  document.getElementById('dk-res-icon').textContent=dkScore===3?'🏆':dkScore>=2?'🎉':'💪';
+  document.getElementById('dk-res-title').textContent=dkScore===3?'Perfect Score!':dkScore>=2?'Well done!':'Keep Practising!';
+  document.getElementById('dk-res-sub').textContent=`Completed ${dkScore}/3 rounds successfully`;
+}
+
+/* ══════════════════════════════════
+   MAZE & RAT
+══════════════════════════════════ */
+let mzRound=0,mzGrid=[],mzPx={x:0,y:0},mzExit={x:0,y:0},mzSize=11,mzMoves=0,mzTimerVal=300,mzScore=0;
+
+function startMaze(){
+  mzRound=0;mzScore=0;mzMoves=0;
+  document.getElementById('mz-instr').style.display='none';
+  document.getElementById('mz-result').style.display='none';
+  document.getElementById('mz-game').style.display='block';
+  loadMazeRound();
+}
+function loadMazeRound(){
+  mzMoves=0;
+  const sizes=[11,13,15];
+  mzSize=sizes[Math.min(mzRound,sizes.length-1)];
+  document.getElementById('mz-round').textContent=`Round ${mzRound+1}/3`;
+  document.getElementById('mz-moves').textContent='Moves: 0';
+  mzTimerVal=300;clearInterval(activeTimerID);updateMzTimer();
+  activeTimerID=setInterval(()=>{mzTimerVal--;updateMzTimer();if(mzTimerVal<=0){clearInterval(activeTimerID);mzTimeUp();}},1000);
+  generateMaze(mzSize);
+  drawMaze();
+}
+function updateMzTimer(){
+  const m=Math.floor(mzTimerVal/60).toString().padStart(2,'0');
+  const s=(mzTimerVal%60).toString().padStart(2,'0');
+  const el=document.getElementById('mz-timer');
+  el.textContent=m+':'+s;
+  el.className='stat-pill timer'+(mzTimerVal<=30?' urgent':'');
+}
+function generateMaze(S){
+  mzGrid=Array.from({length:S},()=>Array(S).fill(1));
+  function carve(x,y){
+    mzGrid[y][x]=0;
+    const dirs=[[0,-2],[0,2],[-2,0],[2,0]].sort(()=>Math.random()-0.5);
+    for(const[dx,dy]of dirs){
+      const nx=x+dx,ny=y+dy;
+      if(nx>0&&nx<S-1&&ny>0&&ny<S-1&&mzGrid[ny][nx]===1){mzGrid[y+dy/2][x+dx/2]=0;carve(nx,ny);}
+    }
+  }
+  carve(1,1);
+  mzPx={x:1,y:1};
+  mzExit={x:S-2,y:S-2};
+  mzGrid[S-2][S-2]=0;
+}
+function drawMaze(){
+  const canvas=document.getElementById('maze-canvas');
+  const ctx=canvas.getContext('2d');
+  const S=mzSize;
+  const cell=Math.floor(280/S);
+  canvas.width=cell*S;canvas.height=cell*S;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let y=0;y<S;y++){
+    for(let x=0;x<S;x++){
+      if(mzGrid[y][x]===1){ctx.fillStyle='#374151';}
+      else if(x===mzPx.x&&y===mzPx.y){ctx.fillStyle='#3b82f6';}
+      else if(x===mzExit.x&&y===mzExit.y){ctx.fillStyle='#f59e0b';}
+      else{ctx.fillStyle='#f9fafb';}
+      ctx.fillRect(x*cell,y*cell,cell,cell);
+      if(x===mzPx.x&&y===mzPx.y){
+        ctx.font=`${Math.max(cell-6,10)}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText('🐀',x*cell+cell/2,y*cell+cell/2);
+      }
+      if(x===mzExit.x&&y===mzExit.y){
+        ctx.font=`${Math.max(cell-6,10)}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText('🧀',x*cell+cell/2,y*cell+cell/2);
+      }
+    }
+  }
+}
+function mazeMove(dx,dy){
+  if(document.getElementById('mz-result').style.display!=='none') return;
+  const nx=mzPx.x+dx,ny=mzPx.y+dy;
+  if(nx<0||nx>=mzSize||ny<0||ny>=mzSize) return;
+  if(mzGrid[ny][nx]===1) return;
+  mzPx={x:nx,y:ny};mzMoves++;
+  document.getElementById('mz-moves').textContent='Moves: '+mzMoves;
+  drawMaze();
+  if(nx===mzExit.x&&ny===mzExit.y){
+    clearInterval(activeTimerID);mzScore++;
+    mzRound++;
+    if(mzRound>=3){setTimeout(endMaze,600);}
+    else{setTimeout(loadMazeRound,800);}
+  }
+}
+function mzTimeUp(){document.getElementById('mz-timer').textContent='Time up!';mzRound++;setTimeout(()=>{if(mzRound>=3)endMaze();else loadMazeRound();},1500);}
+function endMaze(){
+  document.getElementById('mz-game').style.display='none';
+  document.getElementById('mz-result').style.display='block';
+  document.getElementById('mz-res-icon').textContent=mzScore===3?'🏆':mzScore>=2?'🎉':'💪';
+  document.getElementById('mz-res-title').textContent=mzScore===3?'All mazes solved!':mzScore>=1?'Good effort!':'Keep practising!';
+  document.getElementById('mz-res-sub').textContent=`Navigated ${mzScore}/3 mazes to the cheese`;
+}
+
+/* Keyboard */
+document.addEventListener('keydown',e=>{
+  const dkActive=document.getElementById('shell-doorkey').classList.contains('active');
+  const mzActive=document.getElementById('shell-maze').classList.contains('active');
+  if(dkActive){
+    if(e.key==='ArrowUp'){e.preventDefault();dkMove(0,-1);}
+    if(e.key==='ArrowDown'){e.preventDefault();dkMove(0,1);}
+    if(e.key==='ArrowLeft'){e.preventDefault();dkMove(-1,0);}
+    if(e.key==='ArrowRight'){e.preventDefault();dkMove(1,0);}
+  }
+  if(mzActive){
+    if(e.key==='ArrowUp'){e.preventDefault();mazeMove(0,-1);}
+    if(e.key==='ArrowDown'){e.preventDefault();mazeMove(0,1);}
+    if(e.key==='ArrowLeft'){e.preventDefault();mazeMove(-1,0);}
+    if(e.key==='ArrowRight'){e.preventDefault();mazeMove(1,0);}
+  }
+});
+</script>
+</body>
+</html>
